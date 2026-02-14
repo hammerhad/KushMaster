@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% load stats_tags %}
+
+{% block title %}Match Details - StatsHub{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6" x-data="{
+    stat: '{{ stat_category }}',
+    lastX: {{ last_x }},
+    homeAway: '{{ home_away }}',
+    forAgainst: '{{ for_against }}',
+    mode: '{{ mode }}'
+}">
+
+    <!-- Match Banner -->
+    <div class="bg-gradient-to-r from-surface-900 via-brand-950/30 to-surface-900 rounded-2xl p-6 md:p-8 border border-gray-800/50 relative overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-r from-brand-600/5 via-transparent to-brand-600/5"></div>
+
+        <!-- League info -->
+        <div class="relative flex items-center justify-center gap-2 mb-6">
+            {% if fixture.league.image_path %}
+            <img src="{{ fixture.league.image_path }}" alt="" class="w-5 h-5 object-contain">
+            {% endif %}
+            <span class="text-sm text-gray-400">{{ fixture.league.name|default:"" }}</span>
+            {% if fixture.state %}
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full ml-2
+                {% if fixture.state.state == 'NS' %}bg-brand-900/50 text-brand-300
+                {% elif fixture.state.state == 'FT' %}bg-gray-700 text-gray-400
+                {% else %}bg-emerald-900/50 text-emerald-300{% endif %}">
+                {{ fixture.state.short_name|default:fixture.state.state|default:"" }}
+            </span>
+            {% endif %}
+        </div>
+
+        <!-- Teams & Score -->
+        <div class="relative flex items-center justify-center gap-6 md:gap-12">
+            {% for participant in fixture.participants %}
+            {% if forloop.first %}
+            <!-- Home team -->
+            <div class="flex-1 text-right">
+                <div class="flex items-center justify-end gap-3">
+                    <div>
+                        <h2 class="text-xl md:text-2xl font-bold text-white">{{ participant.name|default:"TBD" }}</h2>
+                        <p class="text-xs text-gray-500 mt-0.5">{{ participant.short_code|default:"" }}</p>
+                    </div>
+                    {% if participant.image_path %}
+                    <img src="{{ participant.image_path }}" alt="" class="w-14 h-14 md:w-16 md:h-16 object-contain">
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Score -->
+            <div class="flex items-center gap-2 shrink-0">
+                {% for score in fixture.scores %}
+                {% if score.description == "CURRENT" and score.participant_id == participant.id %}
+                <span class="text-3xl md:text-4xl font-extrabold text-white tabular-nums">{{ score.score.goals|default:"-" }}</span>
+                {% endif %}
+                {% endfor %}
+                {% if not fixture.scores %}
+                <span class="text-2xl font-bold text-gray-600">vs</span>
+                {% endif %}
+            {% elif forloop.last %}
+                {% for score in fixture.scores %}
+                {% if score.description == "CURRENT" and score.participant_id == participant.id %}
+                <span class="text-3xl md:text-4xl font-extrabold text-white tabular-nums">{{ score.score.goals|default:"-" }}</span>
+                {% endif %}
+                {% endfor %}
+            </div>
+
+            <!-- Away team -->
+            <div class="flex-1">
+                <div class="flex items-center gap-3">
+                    {% if participant.image_path %}
+                    <img src="{{ participant.image_path }}" alt="" class="w-14 h-14 md:w-16 md:h-16 object-contain">
+                    {% endif %}
+                    <div>
+                        <h2 class="text-xl md:text-2xl font-bold text-white">{{ participant.name|default:"TBD" }}</h2>
+                        <p class="text-xs text-gray-500 mt-0.5">{{ participant.short_code|default:"" }}</p>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+
+        <!-- Match info -->
+        <div class="relative flex items-center justify-center gap-4 mt-6 text-xs text-gray-500">
+            <span>{{ fixture.starting_at|default:"TBD" }}</span>
+            {% if fixture.venue %}
+            <span class="w-1 h-1 rounded-full bg-gray-600"></span>
+            <span>{{ fixture.venue.name|default:"" }}</span>
+            {% endif %}
+            {% if fixture.referee %}
+            <span class="w-1 h-1 rounded-full bg-gray-600"></span>
+            <span>Ref: {{ fixture.referee.common_name|default:fixture.referee.name|default:"" }}</span>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if error_msg %}
+    <div class="bg-red-900/30 border border-red-800/50 rounded-xl p-4 text-red-300 text-sm">
+        <strong>Error:</strong> {{ error_msg }}
+    </div>
+    {% endif %}
+
+    <!-- Mode Toggle: Teams vs H2H -->
+    <div class="flex items-center gap-2 bg-surface-900 rounded-xl px-4 py-3 border border-gray-800/50">
+        <button @click="mode = 'teams'"
+                :class="mode === 'teams' ? 'bg-brand-600 text-white shadow-lg shadow-brand-500/20' : 'bg-surface-800 text-gray-400 hover:text-gray-200'"
+                class="px-4 py-1.5 rounded-lg text-sm font-medium transition-all">
+            Team Stats
+        </button>
+        <button @click="mode = 'h2h'"
+                :class="mode === 'h2h' ? 'bg-brand-600 text-white shadow-lg shadow-brand-500/20' : 'bg-surface-800 text-gray-400 hover:text-gray-200'"
+                class="px-4 py-1.5 rounded-lg text-sm font-medium transition-all">
+            Head to Head
+        </button>
+
+        <div class="w-px h-5 bg-gray-700/50 mx-2"></div>
+
+        <!-- Stat category -->
+        <div class="flex gap-1 overflow-x-auto">
+            {% for key, cat in stat_categories.items %}
+            <button @click="stat = '{{ key }}'"
+                    :class="stat === '{{ key }}' ? 'bg-brand-600/30 text-brand-300 border-brand-600/50' : 'bg-surface-800 text-gray-500 border-gray-700/50 hover:text-gray-300'"
+                    class="px-2 py-0.5 rounded text-xs font-medium border transition-all whitespace-nowrap">
+                {{ cat.label }}
+            </button>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Filter controls -->
+    <div class="flex flex-wrap items-center gap-3 bg-surface-900 rounded-xl px-4 py-3 border border-gray-800/50">
+        <!-- Last X -->
+        <div class="flex items-center gap-1.5">
+            <span class="text-xs text-gray-500">Last</span>
+            {% for x in last_x_options %}
+            <button @click="lastX = {{ x }}"
+                    :class="lastX === {{ x }} ? 'bg-brand-600/30 text-brand-300 border-brand-600/50' : 'bg-surface-800 text-gray-500 border-gray-700/50'"
+                    class="px-2 py-0.5 rounded text-xs font-medium border transition-all">
+                {{ x }}
+            </button>
+            {% endfor %}
+        </div>
+
+        <div class="w-px h-5 bg-gray-700/50"></div>
+
+        <!-- For/Against -->
+        <div class="flex items-center gap-1">
+            <button @click="forAgainst = 'for'"
+                    :class="forAgainst === 'for' ? 'bg-emerald-600/30 text-emerald-300 border-emerald-600/50' : 'bg-surface-800 text-gray-500 border-gray-700/50'"
+                    class="px-2.5 py-0.5 rounded text-xs font-medium border transition-all">For</button>
+            <button @click="forAgainst = 'against'"
+                    :class="forAgainst === 'against' ? 'bg-red-600/30 text-red-300 border-red-600/50' : 'bg-surface-800 text-gray-500 border-gray-700/50'"
+                    class="px-2.5 py-0.5 rounded text-xs font-medium border transition-all">Against</button>
+        </div>
+
+        <div class="w-px h-5 bg-gray-700/50"></div>
+
+        <!-- Home/Away -->
+        <div class="flex items-center gap-1">
+            <button @click="homeAway = 'all'"
+                    :class="homeAway === 'all' ? 'bg-brand-600/30 text-brand-300 border-brand-600/50' : 'bg-surface-800 text-gray-500 border-gray-700/50'"
+                    class="px-2.5 py-0.5 rounded text-xs font-medium border transition-all">All</button>
+            <button @click="homeAway = 'home'"
+                    :class="homeAway === 'home' ? 'bg-brand-600/30 text-brand-300 border-brand-600/50' : 'bg-surface-800 text-gray-500 border-gray-700/50'"
+                    class="px-2.5 py-0.5 rounded text-xs font-medium border transition-all">Home</button>
+            <button @click="homeAway = 'away'"
+                    :class="homeAway === 'away' ? 'bg-brand-600/30 text-brand-300 border-brand-600/50' : 'bg-surface-800 text-gray-500 border-gray-700/50'"
+                    class="px-2.5 py-0.5 rounded text-xs font-medium border transition-all">Away</button>
+        </div>
+
+        <div class="flex-1"></div>
+
+        <!-- Refresh -->
+        <button hx-get="{% url 'football:htmx_fixture_stats' fixture_id %}"
+                hx-target="#fixture-stats-content"
+                hx-swap="innerHTML"
+                hx-indicator="#fixture-stats-loader"
+                :hx-vals="JSON.stringify({stat: stat, last_x: lastX, home_away: homeAway, for_against: forAgainst, mode: mode})"
+                class="px-3 py-1 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-medium transition-colors shadow shadow-brand-500/20">
+            Refresh Stats
+        </button>
+    </div>
+
+    <!-- Team stat panels -->
+    <div id="fixture-stats-content">
+        <div id="fixture-stats-loader" class="htmx-indicator flex justify-center py-8">
+            <div class="flex items-center gap-2 text-brand-400 text-sm">
+                <svg class="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                </svg>
+                Loading stats...
+            </div>
+        </div>
+
+        {% with display_stats=team_stats %}
+        {% if mode == "h2h" and h2h_stats %}
+        {% with display_stats=h2h_stats %}
+        {% include "components/fixture_stats_panel.html" with display_stats=display_stats %}
+        {% endwith %}
+        {% else %}
+        {% include "components/fixture_stats_panel.html" with display_stats=display_stats %}
+        {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Gemini AI Chat Assistant -->
+    <div class="bg-surface-900 rounded-2xl border border-gray-800/50 overflow-hidden" x-data="{ chatOpen: true }">
+        <button @click="chatOpen = !chatOpen"
+                class="w-full flex items-center justify-between px-6 py-4 hover:bg-surface-800/50 transition-colors">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-purple-500/20">
+                    <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6z"/>
+                    </svg>
+                </div>
+                <div class="text-left">
+                    <h3 class="text-sm font-semibold text-white">AI Game Analyst</h3>
+                    <p class="text-xs text-gray-500">Powered by Gemini - Ask about this match</p>
+                </div>
+            </div>
+            <svg class="w-5 h-5 text-gray-500 transition-transform duration-200"
+                 :class="chatOpen ? 'rotate-180' : ''"
+                 fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            </svg>
+        </button>
+
+        <div x-show="chatOpen" x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0 -translate-y-2"
+             x-transition:enter-end="opacity-100 translate-y-0"
+             class="border-t border-gray-800/50">
+
+            <!-- Chat messages -->
+            <div id="chat-messages" class="p-4 max-h-96 overflow-y-auto space-y-4">
+                <div class="text-center">
+                    <p class="text-xs text-gray-500 bg-surface-800 inline-block px-3 py-1 rounded-full">
+                        Ask questions about this match. The AI has access to team stats, form, and H2H data.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Chat input -->
+            <div class="p-4 border-t border-gray-800/50 bg-surface-850">
+                <form hx-post="{% url 'ai:fixture_ask' fixture_id %}"
+                      hx-target="#chat-messages"
+                      hx-swap="beforeend"
+                      hx-indicator="#chat-loader"
+                      hx-on::after-request="this.reset(); document.getElementById('chat-messages').scrollTop = document.getElementById('chat-messages').scrollHeight;"
+                      class="flex gap-2">
+                    {% csrf_token %}
+                    <input type="text" name="question"
+                           placeholder="e.g. Is over 9.5 corners likely? How do these teams compare on cards?"
+                           class="flex-1 px-4 py-2 bg-surface-900 border border-gray-700/50 rounded-xl text-sm text-gray-200 placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-brand-500 focus:border-brand-500 transition-colors"
+                           required
+                           autocomplete="off">
+                    <button type="submit"
+                            class="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-sm font-medium transition-all shadow-lg shadow-purple-500/20 hover:shadow-purple-500/30 flex items-center gap-1.5">
+                        <span id="chat-loader" class="htmx-indicator">
+                            <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                            </svg>
+                        </span>
+                        Ask AI
+                    </button>
+                </form>
+                <div class="flex gap-2 mt-2">
+                    <button class="text-[10px] text-gray-500 bg-surface-800 hover:bg-gray-700 px-2 py-1 rounded-md transition-colors"
+                            onclick="document.querySelector('[name=question]').value = 'Is over 9.5 corners value?'"
+                            type="button">
+                        Corners O9.5?
+                    </button>
+                    <button class="text-[10px] text-gray-500 bg-surface-800 hover:bg-gray-700 px-2 py-1 rounded-md transition-colors"
+                            onclick="document.querySelector('[name=question]').value = 'Which team has better recent form?'"
+                            type="button">
+                        Better form?
+                    </button>
+                    <button class="text-[10px] text-gray-500 bg-surface-800 hover:bg-gray-700 px-2 py-1 rounded-md transition-colors"
+                            onclick="document.querySelector('[name=question]').value = 'Compare cards and fouls stats for both teams'"
+                            type="button">
+                        Cards comparison
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

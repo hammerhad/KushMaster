@@ -1,0 +1,97 @@
+{% load stats_tags %}
+<!-- HTMX partial: Fixture stats panel (side-by-side team panels) -->
+
+{% if error_msg %}
+<div class="bg-red-900/30 border border-red-800/50 rounded-xl p-3 text-red-300 text-sm mb-4">
+    {{ error_msg }}
+</div>
+{% endif %}
+
+{% if display_stats %}
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 animate-fade-in">
+    {% for tid, data in display_stats.items %}
+    <div class="bg-surface-900 rounded-xl border border-gray-800/50 overflow-hidden">
+        <!-- Team header -->
+        <div class="px-5 py-3 bg-surface-800/50 border-b border-gray-800/30 flex items-center gap-3">
+            {% if data.team.image_path %}
+            <img src="{{ data.team.image_path }}" alt="" class="w-8 h-8 object-contain">
+            {% endif %}
+            <div>
+                <h3 class="text-sm font-semibold text-white">{{ data.team.name|default:"Unknown" }}</h3>
+                <p class="text-xs text-gray-500">{{ data.agg.matches_analyzed }} matches analyzed</p>
+            </div>
+        </div>
+
+        <div class="p-5 space-y-4">
+            <!-- Form -->
+            {% if data.agg.form %}
+            <div>
+                <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Recent Form</h4>
+                <div class="flex items-center gap-1">
+                    {% for ch in data.agg.form %}
+                    <span class="w-7 h-7 rounded-md text-xs font-bold flex items-center justify-center transition-transform hover:scale-110
+                        {% if ch == 'W' %}bg-emerald-600/30 text-emerald-300 border border-emerald-600/30
+                        {% elif ch == 'D' %}bg-yellow-600/30 text-yellow-300 border border-yellow-600/30
+                        {% elif ch == 'L' %}bg-red-600/30 text-red-300 border border-red-600/30
+                        {% endif %}">
+                        {{ ch }}
+                    </span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Goals -->
+            <div>
+                <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Goals</h4>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-surface-800/50 rounded-lg p-3 text-center">
+                        <p class="text-lg font-bold text-emerald-400">{{ data.agg.goals.avg_for }}</p>
+                        <p class="text-[10px] text-gray-500 uppercase">Avg Scored</p>
+                    </div>
+                    <div class="bg-surface-800/50 rounded-lg p-3 text-center">
+                        <p class="text-lg font-bold text-red-400">{{ data.agg.goals.avg_against }}</p>
+                        <p class="text-[10px] text-gray-500 uppercase">Avg Conceded</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats grid -->
+            {% if data.agg.stats %}
+            <div>
+                <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                    {% if category %}{{ category.label }}{% else %}Stats{% endif %}
+                </h4>
+                <div class="space-y-2">
+                    {% for stat_name, stat_data in data.agg.stats.items %}
+                    <div class="flex items-center justify-between py-1.5 px-3 bg-surface-800/30 rounded-lg hover:bg-surface-800/60 transition-colors">
+                        <span class="text-xs text-gray-400 capitalize">{{ stat_name|cut:"_" }}</span>
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs text-gray-500">
+                                Tot: <span class="text-gray-300 font-medium">{{ stat_data.total }}</span>
+                            </span>
+                            <span class="text-sm font-bold text-brand-300">
+                                {{ stat_data.avg }}
+                            </span>
+                            <span class="text-[10px] text-gray-600">
+                                ({{ stat_data.min }}-{{ stat_data.max }})
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <div class="text-center py-4 text-gray-500 text-xs">
+                No detailed statistics available for this selection.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-8 text-gray-500 text-sm">
+    <p>Click "Refresh Stats" to load team statistics.</p>
+</div>
+{% endif %}

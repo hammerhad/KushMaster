@@ -1,0 +1,82 @@
+{% load humanize %}
+{% load stats_tags %}
+<!-- HTMX partial: League stats table -->
+{% if error_msg %}
+<div class="bg-red-900/30 border border-red-800/50 rounded-xl p-3 text-red-300 text-sm">
+    {{ error_msg }}
+</div>
+{% endif %}
+
+{% if stats_table %}
+<div class="overflow-x-auto animate-fade-in">
+    <table class="w-full text-sm">
+        <thead class="bg-surface-800 sticky top-0">
+            <tr class="text-gray-400 text-xs uppercase tracking-wider">
+                <th class="px-4 py-3 text-left">#</th>
+                <th class="px-4 py-3 text-left">Team</th>
+                <th class="px-4 py-3 text-center">MP</th>
+                <th class="px-4 py-3 text-center">Form</th>
+                <th class="px-4 py-3 text-center">GF</th>
+                <th class="px-4 py-3 text-center">GA</th>
+                {% for field in category.fields %}
+                <th class="px-4 py-3 text-center cursor-pointer hover:text-brand-300 transition-colors"
+                    title="Sort by {{ field }} total">
+                    {{ field|title }} Tot
+                </th>
+                <th class="px-4 py-3 text-center cursor-pointer hover:text-brand-300 transition-colors"
+                    title="Sort by {{ field }} average">
+                    {{ field|title }} Avg
+                </th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-800/30">
+            {% for row in stats_table %}
+            <tr class="hover:bg-surface-800/50 transition-colors group">
+                <td class="px-4 py-2.5 text-gray-500 text-xs font-medium">{{ forloop.counter }}</td>
+                <td class="px-4 py-2.5">
+                    <div class="flex items-center gap-2">
+                        {% if row.team_image %}
+                        <img src="{{ row.team_image }}" alt="" class="w-5 h-5 object-contain">
+                        {% endif %}
+                        <span class="text-gray-200 font-medium group-hover:text-white transition-colors">
+                            {{ row.team_name }}
+                        </span>
+                    </div>
+                </td>
+                <td class="px-4 py-2.5 text-center text-gray-400">{{ row.matches }}</td>
+                <td class="px-4 py-2.5 text-center">
+                    <div class="flex items-center justify-center gap-0.5">
+                        {% for ch in row.form %}
+                        <span class="w-5 h-5 rounded text-[10px] font-bold flex items-center justify-center
+                            {% if ch == 'W' %}bg-emerald-600/30 text-emerald-300
+                            {% elif ch == 'D' %}bg-yellow-600/30 text-yellow-300
+                            {% elif ch == 'L' %}bg-red-600/30 text-red-300
+                            {% endif %}">
+                            {{ ch }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                </td>
+                <td class="px-4 py-2.5 text-center text-emerald-400">{{ row.goals_for }}</td>
+                <td class="px-4 py-2.5 text-center text-red-400">{{ row.goals_against }}</td>
+                {% for field in category.fields %}
+                {% with tot_key=field|add:"_total" avg_key=field|add:"_avg" %}
+                <td class="px-4 py-2.5 text-center text-gray-300 font-medium">
+                    {% if row|get_attr:tot_key is not None %}{{ row|get_attr:tot_key }}{% else %}-{% endif %}
+                </td>
+                <td class="px-4 py-2.5 text-center text-brand-300">
+                    {% if row|get_attr:avg_key is not None %}{{ row|get_attr:avg_key }}{% else %}-{% endif %}
+                </td>
+                {% endwith %}
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="text-center py-8 text-gray-500 text-sm">
+    No statistics available for the selected filters.
+</div>
+{% endif %}

@@ -1,0 +1,74 @@
+{% load humanize %}
+<!-- Match Card -->
+<a href="{% url 'football:fixture_detail' fixture.id %}"
+   class="block group {% if featured %}bg-gradient-to-br from-surface-800 to-surface-900 border-brand-800/30{% else %}bg-surface-900{% endif %} border border-gray-800/50 rounded-xl p-4 hover:border-brand-600/40 hover:shadow-lg hover:shadow-brand-500/5 transition-all duration-200 hover:-translate-y-0.5">
+
+    <!-- League info -->
+    <div class="flex items-center gap-2 mb-3">
+        {% if fixture.league %}
+        {% if fixture.league.image_path %}
+        <img src="{{ fixture.league.image_path }}" alt="" class="w-4 h-4 object-contain">
+        {% endif %}
+        <span class="text-xs text-gray-500 truncate">{{ fixture.league.name|default:"" }}</span>
+        {% endif %}
+
+        <!-- State badge -->
+        {% with state=fixture.state %}
+        {% if state %}
+        <span class="ml-auto text-[10px] font-semibold px-2 py-0.5 rounded-full
+            {% if state.state == 'FT' or state.developer_name == 'FT' %}
+                bg-gray-700 text-gray-400
+            {% elif state.state == 'NS' or state.developer_name == 'NS' %}
+                bg-brand-900/50 text-brand-300
+            {% elif state.state == 'LIVE' or state.state == '1ST_HALF' or state.state == '2ND_HALF' %}
+                bg-emerald-900/50 text-emerald-300 animate-pulse-slow
+            {% else %}
+                bg-gray-700/50 text-gray-400
+            {% endif %}">
+            {% if state.state == 'NS' or state.developer_name == 'NS' %}
+                Upcoming
+            {% elif state.state == 'FT' or state.developer_name == 'FT' %}
+                FT
+            {% elif state.state == 'LIVE' or state.state == '1ST_HALF' or state.state == '2ND_HALF' %}
+                LIVE
+            {% else %}
+                {{ state.short_name|default:state.state|default:"" }}
+            {% endif %}
+        </span>
+        {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Teams & Score -->
+    <div class="space-y-2">
+        {% for participant in fixture.participants %}
+        <div class="flex items-center gap-2">
+            {% if participant.image_path %}
+            <img src="{{ participant.image_path }}" alt="{{ participant.name }}" class="w-6 h-6 object-contain group-hover:scale-110 transition-transform">
+            {% else %}
+            <div class="w-6 h-6 rounded bg-gray-700 flex items-center justify-center text-[8px] text-gray-400">
+                {{ participant.short_code|default:"?" }}
+            </div>
+            {% endif %}
+            <span class="flex-1 text-sm font-medium text-gray-200 truncate group-hover:text-white transition-colors">
+                {{ participant.name|default:"TBD" }}
+            </span>
+            {% for score in fixture.scores %}
+            {% if score.participant_id == participant.id and score.description == "CURRENT" %}
+            <span class="text-sm font-bold text-white tabular-nums">{{ score.score.goals|default:"" }}</span>
+            {% endif %}
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Kickoff time -->
+    <div class="mt-3 pt-2 border-t border-gray-800/50 flex items-center justify-between">
+        <span class="text-[11px] text-gray-500">
+            {{ fixture.starting_at|default:"TBD" }}
+        </span>
+        {% if featured %}
+        <span class="text-[10px] font-semibold text-brand-400 bg-brand-900/30 px-2 py-0.5 rounded-full">FEATURED</span>
+        {% endif %}
+    </div>
+</a>

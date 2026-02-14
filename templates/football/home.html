@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}StatsHub - Football Stats & Analysis{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- Hero Banner -->
+    <div class="hero-gradient rounded-2xl p-8 md:p-12 relative overflow-hidden">
+        <div class="absolute inset-0 bg-black/20"></div>
+        <div class="relative z-10">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-white mb-3" id="hero-title">
+                Football Stats & Analysis
+            </h1>
+            <p class="text-brand-200 text-lg max-w-2xl mb-6">
+                Real-time statistics, advanced metrics, and AI-powered insights for every match.
+            </p>
+            <div class="flex flex-wrap gap-3">
+                <div class="flex items-center gap-2 bg-white/10 backdrop-blur-sm rounded-full px-4 py-2 text-sm text-white/90">
+                    <svg class="w-4 h-4 text-brand-300" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z"/>
+                    </svg>
+                    Live Stats
+                </div>
+                <div class="flex items-center gap-2 bg-white/10 backdrop-blur-sm rounded-full px-4 py-2 text-sm text-white/90">
+                    <svg class="w-4 h-4 text-emerald-300" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/>
+                        <path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z"/>
+                    </svg>
+                    Advanced Metrics
+                </div>
+                <div class="flex items-center gap-2 bg-white/10 backdrop-blur-sm rounded-full px-4 py-2 text-sm text-white/90">
+                    <svg class="w-4 h-4 text-purple-300" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6z"/>
+                    </svg>
+                    AI Analysis
+                </div>
+            </div>
+        </div>
+        <!-- Decorative circles -->
+        <div class="absolute -right-8 -top-8 w-40 h-40 bg-white/5 rounded-full"></div>
+        <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-white/5 rounded-full"></div>
+    </div>
+
+    <!-- Filters bar -->
+    <div class="flex items-center justify-between bg-surface-900 rounded-xl px-4 py-3 border border-gray-800/50">
+        <h2 class="text-lg font-semibold text-white">Upcoming Matches</h2>
+        <div class="flex items-center gap-2" x-data="{ todayOnly: {{ only_today|yesno:'true,false' }} }">
+            <label class="flex items-center gap-2 cursor-pointer select-none text-sm text-gray-400 hover:text-gray-200 transition-colors">
+                <div class="relative">
+                    <input type="checkbox"
+                           x-model="todayOnly"
+                           class="sr-only peer"
+                           hx-get="{% url 'football:htmx_fixtures' %}"
+                           hx-target="#fixtures-list"
+                           hx-swap="innerHTML"
+                           hx-include="[name='today_only']"
+                           hx-indicator="#fixtures-loader">
+                    <div class="w-9 h-5 bg-gray-700 rounded-full peer peer-checked:bg-brand-600 transition-colors"></div>
+                    <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-4 shadow"></div>
+                </div>
+                <input type="hidden" name="today_only" :value="todayOnly ? '1' : '0'">
+                Today only
+            </label>
+        </div>
+    </div>
+
+    <!-- Error message -->
+    {% if error_msg %}
+    <div class="bg-red-900/30 border border-red-800/50 rounded-xl p-4 text-red-300 text-sm">
+        <strong>API Error:</strong> {{ error_msg }}
+    </div>
+    {% endif %}
+
+    <!-- Top Upcoming Games (curated / featured) -->
+    {% if top_games %}
+    <section>
+        <h3 class="text-sm font-semibold text-brand-400 uppercase tracking-wider mb-3">Top Matches</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {% for game in top_games %}
+            {% include "components/match_card.html" with fixture=game featured=True %}
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- All Upcoming Games -->
+    <section>
+        <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">All Upcoming</h3>
+
+        <!-- Loading indicator -->
+        <div id="fixtures-loader" class="htmx-indicator flex justify-center py-8">
+            <div class="flex items-center gap-2 text-brand-400">
+                <svg class="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Loading matches...
+            </div>
+        </div>
+
+        <div id="fixtures-list" class="space-y-3">
+            {% for game in all_games %}
+            {% include "components/match_card.html" with fixture=game featured=False %}
+            {% empty %}
+            <div class="text-center py-12 text-gray-500">
+                <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                </svg>
+                <p>No upcoming fixtures found.</p>
+                <p class="text-xs mt-1">Check your API token or try again later.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+
+<script>
+    // GSAP hero animation
+    document.addEventListener('DOMContentLoaded', function() {
+        if (typeof gsap !== 'undefined') {
+            gsap.from('#hero-title', { opacity: 0, y: 30, duration: 0.8, ease: 'power3.out' });
+        }
+    });
+</script>
+{% endblock %}

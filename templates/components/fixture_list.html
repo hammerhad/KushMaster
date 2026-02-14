@@ -1,0 +1,15 @@
+{% load humanize %}
+<!-- HTMX partial: All fixtures list -->
+{% for fixture in fixtures %}
+{% include "components/match_card.html" with fixture=fixture featured=False %}
+{% empty %}
+<div class="text-center py-8 text-gray-500 text-sm">
+    No fixtures found for this filter.
+</div>
+{% endfor %}
+
+{% if error_msg %}
+<div class="bg-red-900/30 border border-red-800/50 rounded-xl p-3 text-red-300 text-sm mt-2">
+    {{ error_msg }}
+</div>
+{% endif %}
